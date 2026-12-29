@@ -1,0 +1,33 @@
+{
+  "name": "Français",
+  "title": "Plateforme open source de suivi de votre santé",
+  "locale": "fr_FR",
+  "language_word": "Langue",
+  "heading_font": "Dela Gothic One",
+  "everywhere": "Tout est",
+  "labels": {
+    "place": "Une plateforme",
+    "adapter": "adaptateur",
+    "addon": "addon",
+    "cloud_model": "modèle d'IA cloud",
+    "local_model": "modèle local",
+    "wearable": "objet connecté",
+    "smart_device": "appareil intelligent",
+    "ring": "bague connectée",
+    "scale_app": "balance avec appli",
+    "fasting_app": "appli de jeûne",
+    "workout_app": "appli de sport",
+    "pulse": "pouls",
+    "weight": "poids",
+    "fasting": "jeûne",
+    "walk": "marche",
+    "steps": "pas",
+    "sleep": "sommeil",
+    "distance": "distance",
+    "mood": "humeur",
+    "kg": "kg",
+    "h": "h",
+    "min": "min",
+    "km": "km"
+  }
+}

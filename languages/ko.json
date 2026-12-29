@@ -1,0 +1,33 @@
+{
+  "name": "한국어",
+  "title": "오픈소스 건강 관리 플랫폼",
+  "locale": "ko_KR",
+  "language_word": "언어",
+  "heading_font": "Black Han Sans",
+  "everywhere": "모든 게",
+  "labels": {
+    "place": "하나의 플랫폼",
+    "adapter": "어댑터",
+    "addon": "addon",
+    "cloud_model": "클라우드 AI 모델",
+    "local_model": "로컬 모델",
+    "wearable": "웨어러블",
+    "smart_device": "스마트 기기",
+    "ring": "스마트 링",
+    "scale_app": "앱 연동 체중계",
+    "fasting_app": "단식 앱",
+    "workout_app": "운동 앱",
+    "pulse": "맥박",
+    "weight": "체중",
+    "fasting": "단식",
+    "walk": "산책",
+    "steps": "걸음",
+    "sleep": "수면",
+    "distance": "거리",
+    "mood": "기분",
+    "kg": "kg",
+    "h": "시간",
+    "min": "분",
+    "km": "km"
+  }
+}

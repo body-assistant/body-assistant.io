@@ -1,0 +1,33 @@
+{
+  "name": "Deutsch",
+  "title": "Open-Source-Plattform zum Tracken deiner Gesundheit",
+  "locale": "de_DE",
+  "language_word": "Sprache",
+  "heading_font": "Dela Gothic One",
+  "everywhere": "Alles ist",
+  "labels": {
+    "place": "Eine Plattform",
+    "adapter": "Adapter",
+    "addon": "Addon",
+    "cloud_model": "Cloud-KI-Modell",
+    "local_model": "lokales Modell",
+    "wearable": "Wearable",
+    "smart_device": "smartes Gerät",
+    "ring": "Smart Ring",
+    "scale_app": "Waage mit App",
+    "fasting_app": "Fasten-App",
+    "workout_app": "Trainings-App",
+    "pulse": "Puls",
+    "weight": "Gewicht",
+    "fasting": "Fasten",
+    "walk": "Spaziergang",
+    "steps": "Schritte",
+    "sleep": "Schlaf",
+    "distance": "Distanz",
+    "mood": "Stimmung",
+    "kg": "kg",
+    "h": "h",
+    "min": "min",
+    "km": "km"
+  }
+}

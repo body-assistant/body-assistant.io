@@ -1,0 +1,33 @@
+{
+  "name": "Български",
+  "title": "Платформа с отворен код за следене на здравето",
+  "locale": "bg_BG",
+  "language_word": "Език",
+  "heading_font": "Dela Gothic One",
+  "everywhere": "Всичко е",
+  "labels": {
+    "place": "Една платформа",
+    "adapter": "адаптер",
+    "addon": "addon",
+    "cloud_model": "cloud AI модел",
+    "local_model": "локален модел",
+    "wearable": "wearable",
+    "smart_device": "smart устройство",
+    "ring": "smart пръстен",
+    "scale_app": "кантар с app",
+    "fasting_app": "app за фастинг",
+    "workout_app": "app за тренировки",
+    "pulse": "пулс",
+    "weight": "тегло",
+    "fasting": "фастинг",
+    "walk": "разходка",
+    "steps": "крачки",
+    "sleep": "сън",
+    "distance": "разстояние",
+    "mood": "mood",
+    "kg": "кг",
+    "h": "ч",
+    "min": "мин",
+    "km": "км"
+  }
+}

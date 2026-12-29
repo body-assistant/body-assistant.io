@@ -1,0 +1,33 @@
+{
+  "name": "हिन्दी",
+  "title": "सेहत ट्रैक करने का ओपन सोर्स प्लेटफ़ॉर्म",
+  "locale": "hi_IN",
+  "language_word": "भाषा",
+  "heading_font": "Baloo 2",
+  "everywhere": "सब कुछ",
+  "labels": {
+    "place": "एक प्लेटफ़ॉर्म",
+    "adapter": "अडैप्टर",
+    "addon": "addon",
+    "cloud_model": "क्लाउड AI मॉडल",
+    "local_model": "लोकल मॉडल",
+    "wearable": "वियरेबल",
+    "smart_device": "स्मार्ट डिवाइस",
+    "ring": "स्मार्ट रिंग",
+    "scale_app": "ऐप वाली वेइंग मशीन",
+    "fasting_app": "फ़ास्टिंग ऐप",
+    "workout_app": "वर्कआउट ऐप",
+    "pulse": "पल्स",
+    "weight": "वज़न",
+    "fasting": "फ़ास्टिंग",
+    "walk": "सैर",
+    "steps": "कदम",
+    "sleep": "नींद",
+    "distance": "दूरी",
+    "mood": "मूड",
+    "kg": "किग्रा",
+    "h": "घंटे",
+    "min": "मिनट",
+    "km": "किमी"
+  }
+}

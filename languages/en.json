@@ -1,0 +1,33 @@
+{
+  "name": "English",
+  "title": "Open source health tracking platform",
+  "locale": "en_US",
+  "language_word": "Language",
+  "heading_font": "Dela Gothic One",
+  "everywhere": "Everything is",
+  "labels": {
+    "place": "One platform",
+    "adapter": "adapter",
+    "addon": "addon",
+    "cloud_model": "cloud AI model",
+    "local_model": "local model",
+    "wearable": "wearable",
+    "smart_device": "smart device",
+    "ring": "smart ring",
+    "scale_app": "scale with its app",
+    "fasting_app": "fasting app",
+    "workout_app": "workout app",
+    "pulse": "pulse",
+    "weight": "weight",
+    "fasting": "fasting",
+    "walk": "walk",
+    "steps": "steps",
+    "sleep": "sleep",
+    "distance": "distance",
+    "mood": "mood",
+    "kg": "kg",
+    "h": "h",
+    "min": "min",
+    "km": "km"
+  }
+}

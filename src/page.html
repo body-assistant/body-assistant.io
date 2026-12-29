@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{code}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{detect}}
+<script>document.documentElement.classList.add("js")</script>
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#dcefd9">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<meta property="og:site_name" content="Body Assistant">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:locale" content="{{locale}}">
+<meta property="og:image" content="{{image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{tagline}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{root}}share/icon-180.png">
+<link rel="alternate" type="text/markdown" href="{{url}}index.md">
+<link rel="describedby" type="text/markdown" href="https://body-assistant.io/llms.txt">
+<script type="application/ld+json">{{data}}</script>
+<link rel="preload" href="{{root}}fonts/heading-{{file}}.woff2?{{version}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{root}}fonts/body.woff2?{{version}}" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Heading;font-display:swap;src:url({{root}}fonts/heading-{{file}}.woff2?{{version}}) format("woff2")}</style>
+<link rel="stylesheet" href="{{root}}assets/style.css?{{version}}">
+<script type="application/json" id="labels">{{labels}}</script>
+<script src="{{root}}assets/story.js?{{version}}" defer onerror="document.documentElement.classList.remove('js')"></script>
+</head>
+<body data-pal="garden" data-el="draw">
+<header class="bar">
+<strong>Body Assistant</strong>
+<details class="languages">
+<summary aria-label="{{language_word}}: {{language}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12H21M12 3Q7 7 7 12T12 21Q17 17 17 12T12 3Z"/></svg>{{language}}</summary>
+<nav aria-label="{{language_word}}">
+{{links}}
+</nav>
+</details>
+</header>
+<main id="story">
+<div id="stage" aria-hidden="true"><div id="wash"></div><svg id="wires"></svg><div id="things"></div></div>
+{{text}}
+</main>
+</body>
+</html>

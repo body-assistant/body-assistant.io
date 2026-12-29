@@ -1,0 +1,33 @@
+{
+  "name": "Español",
+  "title": "Plataforma de código abierto para el seguimiento de tu salud",
+  "locale": "es_ES",
+  "language_word": "Idioma",
+  "heading_font": "Dela Gothic One",
+  "everywhere": "Todo está",
+  "labels": {
+    "place": "Una plataforma",
+    "adapter": "adaptador",
+    "addon": "addon",
+    "cloud_model": "modelo de IA en la nube",
+    "local_model": "modelo local",
+    "wearable": "wearable",
+    "smart_device": "dispositivo inteligente",
+    "ring": "anillo inteligente",
+    "scale_app": "báscula con app",
+    "fasting_app": "app de ayuno",
+    "workout_app": "app de entrenamiento",
+    "pulse": "pulso",
+    "weight": "peso",
+    "fasting": "ayuno",
+    "walk": "paseo",
+    "steps": "pasos",
+    "sleep": "sueño",
+    "distance": "distancia",
+    "mood": "ánimo",
+    "kg": "kg",
+    "h": "h",
+    "min": "min",
+    "km": "km"
+  }
+}
