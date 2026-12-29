@@ -1,8 +1,55 @@
 // The story: scrolling moves the scenes, the scenes move eight things that stand for health data.
 // The text is in the page itself. This file only places it and draws what happens next to it.
 
-const C = (n) => `var(--c${n})`,
-  SH = {
+type Key = "weight" | "fast" | "walk" | "dist" | "pulse" | "sleep" | "steps" | "mood";
+type Source = "watch" | "scale" | "fast" | "work";
+type Device = Source | "ring" | "scale_app";
+type Point = [x: number, y: number];
+type Quad = [x: number, y: number, w: number, h: number];
+type Box = { x: number; y: number; w: number; h: number };
+/** Something that moves like on a spring. "fresh" puts it in its place at once. */
+type Body = { x: number; y: number; vx: number; vy: number; fresh?: boolean };
+type Moving = Body & { e: HTMLElement };
+/** Where a piece is at rest: size, rotation, how visible it and its caption are, and the side of the caption. */
+type Rest = { x: number; y: number; s: number; r: number; cap: number; fit: number; side: number; o: number };
+/** One of the eight things that stand for health data. */
+type Piece = Moving & {
+  k: Key;
+  s: number;
+  c: HTMLElement;
+  cut: number;
+  w?: SVGElement;
+  lw: number;
+  pop?: number;
+  ring?: number;
+  go?: number;
+};
+/** A device or an app. hh is half of its height. */
+type Gear = { x: number; y: number; f: number; hh: number; e: HTMLElement };
+type More = Gear & { k: Device; at: number; from: number; to: Key; w: SVGElement; plug: Moving };
+/** What the brackets of an agent can hold. */
+type Held = { x: number; y: number; s: number; o?: number; go?: number };
+type Agent = Body & {
+  w: number;
+  h: number;
+  o?: number;
+  open?: number;
+  first?: number;
+  was?: Held;
+  l: HTMLElement;
+  r: HTMLElement;
+};
+type Dot = SVGElement & { was?: number; k?: number; to?: number };
+type Segment = { y: number; len: number; next: number; hide?: number };
+declare global {
+  interface Element {
+    // the browser makes text of a number by itself
+    setAttribute(name: string, value: string | number): void;
+  }
+}
+
+const C = (n: number) => `var(--c${n})`,
+  SH: Record<Key, [color: number, drawing: (c: string) => string]> = {
     pulse: [1, (c) => `<circle cx="50" cy="50" r="50" fill="${c}"/>`],
     weight: [2, (c) => `<rect width="100" height="100" rx="13" fill="${c}"/>`],
     fast: [
@@ -14,9 +61,16 @@ const C = (n) => `var(--c${n})`,
     steps: [1, (c) => `<path d="M0 100V67H33V33H67V0H100V100Z" fill="${c}"/>`],
     sleep: [4, (c) => `<path d="M4 100V48A46 46 0 0 1 96 48V100Z" fill="${c}"/>`],
     dist: [2, (c) => `<path d="M22 0H100L78 100H0Z" fill="${c}"/>`],
+    // something you add yourself
+    mood: [
+      2,
+      (c) =>
+        `<circle cx="50" cy="50" r="48" fill="${c}"/><path class="blink" d="M34 36V44M66 36V44" fill="none" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/><path d="M28 60Q50 82 72 60" fill="none" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/>`,
+    ],
   };
 const ln = 'fill="none" stroke="var(--on)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
-const DR = {
+const DR: Record<Key, (c: string) => string> = {
+  mood: SH.mood[1],
   pulse: (c) =>
     `<g class="beat"><path d="M50 92C18 66 3 49 3 30A25 25 0 0 1 50 20A25 25 0 0 1 97 30C97 49 82 66 50 92Z" fill="${c}"/><path class="trace" pathLength="100" d="M14 46H34L43 28L55 64L63 46H86" ${ln}/></g>`,
   weight: (c) =>
@@ -32,7 +86,7 @@ const DR = {
     `<g class="hop"><path d="M50 74C30 50 22 41 22 28A28 28 0 0 1 78 28C78 41 70 50 50 74Z" fill="${c}"/><circle cx="50" cy="28" r="10" fill="var(--on)"/></g><path class="road" d="M8 92H92" fill="none" stroke="${c}" stroke-width="7" stroke-dasharray="14 12"/>`,
 };
 const ph = '<rect x="17" y="2" width="30" height="60" rx="6" fill="currentColor"/>',
-  SD = {
+  SD: Record<Device, string> = {
     watch:
       '<path d="M22 0H42L45 16H19ZM19 48H45L42 64H22Z" fill="currentColor"/><rect x="12" y="13" width="40" height="38" rx="10" fill="currentColor"/><path d="M19 33H27L31 24L36 40L39 33H45" fill="none" stroke="var(--bg)" stroke-width="3"/>',
     scale:
@@ -58,7 +112,7 @@ const DOCTOR = `<svg viewBox="0 0 220 320"><g ${`fill="none" stroke="var(--on)" 
 <circle cx="87" cy="90" r="16"/><circle cx="133" cy="90" r="16"/><path d="M103 88Q110 83 117 88M90 118Q110 134 130 118"/><path class="wink" d="M87 87V93M133 87V93" stroke-width="7"/></g>
 <path d="M72 152C58 208 80 228 80 258M148 152C162 204 146 222 146 240M146 240Q136 246 136 260M146 240Q156 246 156 260" stroke-width="7"/><circle cx="80" cy="270" r="13" fill="var(--c4)"/>
 <path d="M177 218H189V230H201V242H189V254H177V242H165V230H177Z" fill="var(--c1)" stroke="none"/></g></svg>`,
-  TREND = {
+  TREND: Partial<Record<Key, number[]>> = {
     weight: [9, 8, 8.4, 6.6, 5.8, 4, 3],
     fast: [2, 5, 4, 6, 6, 8, 8],
     walk: [3, 2, 5, 4, 7, 6, 8],
@@ -67,16 +121,19 @@ const DOCTOR = `<svg viewBox="0 0 220 320"><g ${`fill="none" stroke="var(--on)" 
     sleep: [3, 5, 4, 5, 7, 6, 8],
     steps: [2, 3, 6, 5, 6, 9, 8],
   };
-/* the ninth piece: something you add yourself */
-SH.mood = [
-  2,
-  (c) =>
-    `<circle cx="50" cy="50" r="48" fill="${c}"/><path class="blink" d="M34 36V44M66 36V44" fill="none" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/><path d="M28 60Q50 82 72 60" fill="none" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/>`,
-];
-DR.mood = SH.mood[1];
-const KEYS = ["weight", "fast", "walk", "dist", "pulse", "sleep", "steps", "mood"],
-  OWN = { weight: "scale", fast: "fast", walk: "work", dist: "work", pulse: "watch", sleep: "watch", steps: "watch" },
-  NAME = {
+const KEYS: Key[] = ["weight", "fast", "walk", "dist", "pulse", "sleep", "steps", "mood"],
+  // the two pieces that show what goes to a cloud model
+  TWO = ["weight", "sleep"] as const,
+  OWN: Partial<Record<Key, Source>> = {
+    weight: "scale",
+    fast: "fast",
+    walk: "work",
+    dist: "work",
+    pulse: "watch",
+    sleep: "watch",
+    steps: "watch",
+  },
+  NAME: Record<Key, string> = {
     weight: "weight",
     fast: "fasting",
     walk: "walk",
@@ -86,36 +143,36 @@ const KEYS = ["weight", "fast", "walk", "dist", "pulse", "sleep", "steps", "mood
     steps: "steps",
     mood: "mood",
   },
-  SRC = ["watch", "scale", "fast", "work"],
+  SRC: Source[] = ["watch", "scale", "fast", "work"],
   // more devices that plug in after the watch: where, when, and which piece they keep up to date
   MORE = [
     { k: "ring", at: 0.5, from: 0.46, to: "sleep" },
     { k: "scale_app", at: 0.85, from: 0.58, to: "weight" },
-  ];
+  ] as More[];
 const [HERO, OWNS, EVERY, ONE, SYNC, SHEET, ADD, DASH, SKILL, DEV, THEME, EXT, APPS, YOURS, CLOUD, LOCAL, COMM, BUILD, END] =
     Array(19).keys(),
   N = 19;
 const LEN = [1, 1.15, 1.05, 1.05, 1.7, 1.5, 1.2, 1.25, 1.6, 1.35, 1.1, 1.35, 1.1, 1.5, 1.2, 1, 1.1, 1.4, 1.5];
-const $ = (s) => document.querySelector(s),
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!,
   stage = $("#stage"),
   things = $("#things"),
   wires = $("#wires"),
   B = document.body,
   story = $("#story");
-const mk = (c, x) => {
+const mk = (c: string, x?: string) => {
   const e = document.createElement("div");
   e.className = c;
   if (x != null) e.innerHTML = x;
   things.append(e);
   return e;
 };
-const draw = (parent, name, set) => {
+const draw = (parent: Element, name: string, set: Record<string, string | number>) => {
   const e = document.createElementNS("http://www.w3.org/2000/svg", name);
   for (const k in set) e.setAttribute(k, set[k]);
   parent.append(e);
   return e;
 };
-const wire = (c) => {
+const wire = (c: string) => {
   const w = document.createElementNS("http://www.w3.org/2000/svg", "path");
   for (const [a, v] of [
     ["fill", "none"],
@@ -127,46 +184,53 @@ const wire = (c) => {
   return w;
 };
 const still = matchMedia("(prefers-reduced-motion:reduce)"),
-  cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
-  sm = (v) => {
+  cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
+  sm = (v: number) => {
     v = cl(v);
     return v * v * (3 - 2 * v);
   },
-  mix = (a, b, k) => a + (b - a) * k;
-const t = JSON.parse($("#labels").textContent),
+  mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const t: Record<string, string> = JSON.parse($("#labels").textContent!),
   rtl = document.documentElement.dir === "rtl",
-  scenes = [...document.querySelectorAll(".scene")],
+  scenes = [...document.querySelectorAll<HTMLElement>(".scene")],
   pal = "garden",
-  el = "draw";
-let W,
-  H,
-  V,
-  VS = [],
-  phone,
+  el: string = "draw";
+let W: number,
+  H: number,
+  V: Box,
+  VS: Box[] = [],
+  phone: boolean,
   cur = -1,
-  P = {},
-  G = {},
-  S = {},
-  A = [],
-  SEG = [],
-  tray,
-  plug,
-  addon,
-  cloud,
-  model,
-  slot,
-  goal,
-  over,
-  DOTS,
-  RINGS,
-  PEOPLE,
-  ENDS,
-  LINES,
-  TABS,
-  chart;
-const body = (x, y) => ({ x, y, vx: 0, vy: 0 });
+  P = {} as Record<Key, Piece>,
+  G = {} as Record<"weight" | "sleep", Piece>,
+  S = {} as Record<Source, Gear>,
+  A: Agent[] = [],
+  SEG: Segment[] = [],
+  tray: { e: HTMLElement; b: number; vb: number },
+  plug: Moving & { w: SVGElement; ax?: number },
+  addon: Moving,
+  cloud: { e: HTMLElement },
+  model: { e: HTMLElement },
+  slot: HTMLElement,
+  goal: HTMLElement,
+  over: SVGElement,
+  DOTS: Dot[],
+  RINGS: SVGElement[][],
+  PEOPLE: SVGElement[],
+  ENDS: { e: HTMLElement; hit?: number }[],
+  LINES: SVGElement[],
+  TABS: SVGElement[],
+  chart: {
+    doctor: HTMLElement;
+    clip: HTMLElement;
+    hand: HTMLElement;
+    cross: SVGElement;
+    beat: SVGElement[];
+    rows: [line: SVGElement, dot: SVGElement][];
+  };
+const body = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0 });
 function build() {
-  const val = {
+  const val: Record<Key, string> = {
       pulse: "61",
       weight: "82.4 " + t.kg,
       fast: "16 " + t.h,
@@ -176,7 +240,7 @@ function build() {
       dist: "4.2 " + t.km,
       mood: "",
     },
-    sn = { watch: t.wearable, scale: t.smart_device, fast: t.fasting_app, work: t.workout_app };
+    sn: Record<Source, string> = { watch: t.wearable, scale: t.smart_device, fast: t.fasting_app, work: t.workout_app };
   tray = { e: mk("abs", `<i>${t.place}</i><span class="home"></span>`), b: 0, vb: 0 };
   tray.e.id = "tray";
   slot = mk("abs");
@@ -191,12 +255,16 @@ function build() {
   };
   cloud.e.id = "cloud";
   SRC.forEach((k) => {
-    S[k] = { e: mk("abs src " + k, `<svg viewBox="0 0 64 64">${SD[k]}</svg><span>${sn[k]}</span>`) };
+    S[k] = {
+      ...{ x: 0, y: 0, f: 0, hh: 0 },
+      e: mk("abs src " + k, `<svg viewBox="0 0 64 64">${SD[k]}</svg><span>${sn[k]}</span>`),
+    };
   });
-  const piece = (k, ghost) => {
+  const piece = (k: Key, ghost = false) => {
     const [n, f] = SH[k],
-      o = {
+      o: Piece = {
         ...body(0, 0),
+        lw: 0,
         k,
         s: 1,
         e: mk(
@@ -208,12 +276,12 @@ function build() {
         fresh: true,
       };
     o.e.dataset.k = k;
-    if (ghost) o.c.style.opacity = 0;
+    if (ghost) o.c.style.opacity = "0";
     else o.w = wire("var(--ink)");
     return o;
   };
   KEYS.forEach((k) => (P[k] = piece(k)));
-  ["weight", "sleep"].forEach((k) => (G[k] = piece(k, 1)));
+  TWO.forEach((k) => (G[k] = piece(k, true)));
   plug = { ...body(0, 0), e: mk("abs plug", t.adapter), w: wire("var(--c2)") };
   MORE.forEach((o) => {
     o.w = wire("var(--c2)");
@@ -225,10 +293,12 @@ function build() {
   model = { e: mk("abs", t.local_model) };
   model.e.id = "model";
   // the chart for the doctor
-  chart = { doctor: mk("abs", DOCTOR), clip: mk("abs", "<i></i>"), hand: mk("abs", "<i></i><i></i><i></i>") };
-  chart.doctor.id = "doctor";
-  chart.clip.id = "clip";
-  chart.hand.id = "hand";
+  const doctor = mk("abs", DOCTOR),
+    clip = mk("abs", "<i></i>"),
+    hand = mk("abs", "<i></i><i></i><i></i>");
+  doctor.id = "doctor";
+  clip.id = "clip";
+  hand.id = "hand";
   // people with what they bring, data on its way, and what an addon puts around the data
   over = draw(stage, "svg", { id: "over" });
   PEOPLE = KEYS.map(() => draw(wires, "path", { fill: "var(--ink)" }));
@@ -240,17 +310,22 @@ function build() {
   TABS = [...SRC, ...GO].map((_, n) => draw(over, "rect", { rx: 3, fill: n < 4 ? "var(--c2)" : "var(--c4)" }));
   DOTS = [0, 1, 2].map(() => draw(over, "circle", { fill: "var(--c2)", opacity: 0 }));
   const pen = { fill: "none", stroke: "var(--on)", "stroke-linecap": "round", "stroke-linejoin": "round", pathLength: 100 };
-  chart.cross = draw(over, "path", { fill: "var(--c1)" });
-  chart.beat = [0.25, 1].map((o) => draw(over, "path", { ...pen, stroke: "var(--c1)", opacity: o }));
-  chart.rows = KEYS.slice(0, 7).map((k) => [
-    draw(over, "path", pen),
-    draw(over, "circle", { fill: C(SH[k][0]), stroke: "var(--on)" }),
-  ]);
+  chart = {
+    doctor,
+    clip,
+    hand,
+    cross: draw(over, "path", { fill: "var(--c1)" }),
+    beat: [0.25, 1].map((o) => draw(over, "path", { ...pen, stroke: "var(--c1)", opacity: o })),
+    rows: KEYS.slice(0, 7).map((k) => [
+      draw(over, "path", pen),
+      draw(over, "circle", { fill: C(SH[k][0]), stroke: "var(--on)" }),
+    ]),
+  };
   A = [0, 1, 2].map(() => ({ ...body(0, 0), w: 26, h: 30, l: mk("abs br l"), r: mk("abs br r") }));
   size();
 }
 /* ---- on a phone the heading stays with the drawing and the long text scrolls over it ---- */
-const MOVES = {
+const MOVES: Record<number, number> = {
     [HERO]: 2,
     [SYNC]: 1,
     [ADD]: 1,
@@ -287,12 +362,12 @@ function arrange() {
     group.append(...text);
     const next = e.nextElementSibling;
     if (next && next.matches(".prose")) {
-      group.className = next.firstElementChild.matches(".big") ? "group big moved" : "group moved";
+      group.className = next.firstElementChild!.matches(".big") ? "group big moved" : "group moved";
       next.prepend(group);
     } else {
       const card = document.createElement("section");
       card.className = "prose card moved";
-      card.dataset.after = i;
+      card.dataset.after = String(i);
       group.className = "group";
       card.append(group);
       e.after(card);
@@ -311,8 +386,8 @@ function size() {
     const room = H * (phone ? (i === OWNS || i === EVERY ? 0.44 : 0.58) : 0.92);
     let g = 1;
     const set = () => {
-      e.style.setProperty("--f", Math.max(0.66, g));
-      e.style.setProperty("--g", phone ? 1 : Math.max(0.8, 0.35 + g * 0.65));
+      e.style.setProperty("--f", String(Math.max(0.66, g)));
+      e.style.setProperty("--g", String(phone ? 1 : Math.max(0.8, 0.35 + g * 0.65)));
     };
     set();
     while (g > 0.62 && (e.offsetHeight > room || e.scrollWidth > e.clientWidth + 1)) {
@@ -326,11 +401,11 @@ function size() {
   V = VS[Math.max(0, cur)];
   let y = 0;
   SEG = [];
-  const pr = {};
-  document.querySelectorAll(".prose").forEach((e) => (pr[e.dataset.after] = e));
+  const pr: Record<string, HTMLElement> = {};
+  document.querySelectorAll<HTMLElement>(".prose").forEach((e) => (pr[e.dataset.after!] = e));
   for (let i = 0; i < N; i++) {
     const len = LEN[i] * H * (phone ? 0.7 : 0.95),
-      s = { y, len };
+      s: Segment = { y, len, next: 0 };
     SEG.push(s);
     y += len;
     if (pr[i]) {
@@ -344,14 +419,14 @@ function size() {
   for (const o of [...Object.values(P), ...Object.values(G), ...A, plug, addon, ...MORE.map((m) => m.plug)]) o.fresh = true;
   for (const o of [...Object.values(S), ...MORE]) o.hh = o.e.offsetHeight / 2;
   for (const o of [...Object.values(P), ...Object.values(G)]) {
-    const u = o.e.querySelector("u");
+    const u = o.e.querySelector("u")!;
     u.style.fontSize = "";
-    const m = { fast: 52, dist: 66, sleep: 76, steps: 58 }[o.k] || 88;
+    const m = ({ fast: 52, dist: 66, sleep: 76, steps: 58 } as Partial<Record<Key, number>>)[o.k] || 88;
     if (u.offsetWidth > m) u.style.fontSize = Math.floor((m / u.offsetWidth) * 100) + "%";
   }
   // the name has to fit on the narrow drawing at the end
   if (phone) {
-    const name = tray.e.firstChild,
+    const name = tray.e.firstChild as HTMLElement,
       was = B.classList.contains("finale");
     B.classList.add("finale");
     name.style.fontSize = "";
@@ -373,15 +448,15 @@ function progress() {
   if (s.hide && y > s.hide) return i + 1;
   return i + cl(l, 0, 0.985);
 }
-let sp = null,
+let sp: number | null = null,
   t0 = 0;
 // the scene follows the scroll softly, so a mouse wheel does not make it jump
-const soft = (p, dt) =>
+const soft = (p: number, dt: number) =>
   (sp = still.matches || sp === null || Math.abs(p - sp) > 2.5 ? p : sp + (p - sp) * (1 - Math.exp(-dt * 9)));
-const intro = (n) => (still.matches ? 1 : sm((NOW - t0 - 250 - n * 130) / 650));
-const toStep = (p) => SEG[Math.floor(p)].y + (p % 1) * SEG[Math.floor(p)].len;
+const intro = (n: number) => (still.matches ? 1 : sm((NOW - t0 - 250 - n * 130) / 650));
+const toStep = (p: number) => SEG[Math.floor(p)].y + (p % 1) * SEG[Math.floor(p)].len;
 /* ---- layouts: where a piece is at rest in every scene ---- */
-const FIG = {
+const FIG: Record<Key, [x: number, y: number, size: number, rotation?: number]> = {
     fast: [0, -2.3, 1.12],
     pulse: [0, -0.92, 1.62],
     weight: [0, 0.66, 1.4],
@@ -392,8 +467,8 @@ const FIG = {
     mood: [0, -2.3, 1.12],
   },
   // at the end your own thing is the head, and the clock is on the wrist
-  FIG2 = { ...FIG, fast: [-1.5, 0.42, 0.78] };
-const HANG = () =>
+  FIG2: typeof FIG = { ...FIG, fast: [-1.5, 0.42, 0.78] };
+const HANG = (): Record<string, Point> =>
   phone
     ? {
         watch: [0.2, 0.08],
@@ -423,10 +498,10 @@ const HANG = () =>
         dist: [0.9, 0.84],
         mood: [1.4, 0.5],
       };
-const at = (q, r = V) => [r.x + q[0] * r.w, r.y + q[1] * r.h];
-const mr = (a, b, k) => a.map((v, i) => mix(v, b[i], k)),
-  PHONE = () => (phone ? [0.2, 0, 0.6, 1] : [0.23, 0, 0.54, 1]);
-function TR(i, l) {
+const at = (q: Point, r = V): Point => [r.x + q[0] * r.w, r.y + q[1] * r.h];
+const mr = (a: Quad, b: Quad, k: number) => a.map((v, i) => mix(v, b[i], k)) as Quad,
+  PHONE = (): Quad => (phone ? [0.2, 0, 0.6, 1] : [0.23, 0, 0.54, 1]);
+function TR(i: number, l: number): Quad {
   if (i <= SYNC) return [0, 0.4, 1, 0.6];
   if (i === SHEET) return [rtl ? 0.36 : 0.02, 0.07, 0.62, 0.92];
   if (i === DEV) return mr(mr([0, 0.12, 1, 0.74], [0.15, 0, 0.7, 1], sm((l - 0.34) / 0.13)), PHONE(), sm((l - 0.6) / 0.13));
@@ -443,17 +518,22 @@ function TR(i, l) {
   if (i >= COMM) return phone ? [0.3, 0.38, 0.4, 0.24] : [0.35, 0.39, 0.3, 0.22];
   return [0, 0, 1, 1];
 }
-const mixBox = (a, b, k) => ({ x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k), h: mix(a.h, b.h, k) });
+const mixBox = (a: Box, b: Box, k: number): Box => ({
+  x: mix(a.x, b.x, k),
+  y: mix(a.y, b.y, k),
+  w: mix(a.w, b.w, k),
+  h: mix(a.h, b.h, k),
+});
 // every scene has its own room for the drawing
-const inRoom = (i, f) => {
+const inRoom = <T>(i: number, f: () => T): T => {
   const was = V;
   V = VS[i];
   const q = f();
   V = was;
   return q;
 };
-const rect = (q) => ({ x: V.x + q[0] * V.w, y: V.y + q[1] * V.h, w: q[2] * V.w, h: q[3] * V.h });
-function cell(k, r, cols, rows, c, w, cs = 1, big = 1) {
+const rect = (q: Quad): Box => ({ x: V.x + q[0] * V.w, y: V.y + q[1] * V.h, w: q[2] * V.w, h: q[3] * V.h });
+function cell(r: Box, cols: number, rows: number, c: number, w: number, cs = 1, big = 1): Rest {
   const pad = phone ? 6 : 16,
     top = phone ? 30 : 44,
     cw = (r.w - pad * 2) / cols,
@@ -472,26 +552,28 @@ function cell(k, r, cols, rows, c, w, cs = 1, big = 1) {
 }
 const isDr = () => B.dataset.el === "draw";
 let tight = false;
-const grid = (k, r) => {
+const grid = (k: Key, r: Box) => {
   const n = KEYS.indexOf(k);
   return cell(
-    k,
     r,
     3,
     3,
-    ...[
-      [0, 0],
-      [1, 0],
-      [2, 0],
-      [0.5, 1],
-      [1.5, 1],
-      [0, 2],
-      [1, 2],
-      [2, 2],
-    ][n],
+    ...(
+      [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [0.5, 1],
+        [1.5, 1],
+        [0, 2],
+        [1, 2],
+        [2, 2],
+      ] as Point[]
+    )[n],
   );
 };
-const MOS = {
+type Mosaic = Record<Key, [column: number, row: number, size: number]>;
+const MOS: Mosaic = {
     weight: [1, 0, 2],
     fast: [0, 0, 1],
     steps: [3, 0, 1],
@@ -501,7 +583,7 @@ const MOS = {
     sleep: [1.5, 2, 1],
     mood: [2.5, 2, 1],
   },
-  MO2 = {
+  MO2: Mosaic = {
     pulse: [0, 0, 2],
     sleep: [2, 0, 1],
     mood: [3, 0, 1],
@@ -511,16 +593,16 @@ const MOS = {
     walk: [1.5, 2, 1],
     dist: [2.5, 2, 1],
   };
-const mos = (k, r, m) => cell(k, r, 4, 3, ...m[k]);
-const blend = (a, b, k) => {
+const mos = (k: Key, r: Box, m: Mosaic) => cell(r, 4, 3, ...m[k]);
+const blend = (a: Rest, b: Rest, k: number): Rest => {
   if (k <= 0) return { ...a };
   if (k >= 1) return { ...b };
-  const o = {};
-  for (const q in a) o[q] = mix(a[q], b[q], k);
+  const o = { ...a };
+  for (const q of Object.keys(a) as (keyof Rest)[]) o[q] = mix(a[q], b[q], k);
   return o;
 };
-const rest = (k, i, l) => inRoom(i, () => ({ fit: 1, ...restIn(k, i, l) }));
-function restIn(k, i, l) {
+const rest = (k: Key, i: number, l: number): Rest => inRoom(i, () => ({ fit: 1, ...restIn(k, i, l) }));
+function restIn(k: Key, i: number, l: number): Omit<Rest, "fit"> & { fit?: number } {
   const n = KEYS.indexOf(k),
     b = phone ? Math.min(50, V.h * 0.155) : Math.min(92, V.w * 0.15),
     R = rect(TR(i, l)),
@@ -551,7 +633,7 @@ function restIn(k, i, l) {
       const [x, y] = at([0.42 + (n - 4) * 0.24, phone ? 0.14 : 0.145]);
       return { x, y, s: b, ...z };
     }
-    return { ...cell(k, R, 4, 2, (n % 4) + (n > 3 ? 0.5 : 0), n >> 2), o: z.o };
+    return { ...cell(R, 4, 2, (n % 4) + (n > 3 ? 0.5 : 0), n >> 2), o: z.o };
   }
   if (i === SHEET) {
     const head = R.h * 0.14,
@@ -580,15 +662,15 @@ function restIn(k, i, l) {
     const g = grid(k, R),
       m =
         k === "weight"
-          ? { ...cell(k, { ...R, h: R.h * 0.54 }, 1, 1, 0, 0) }
-          : cell(k, { ...R, y: R.y + R.h * 0.46, h: R.h * 0.54 }, 4, 2, ((n - 1) % 4) + (n > 4 ? 0.5 : 0), (n - 1) >> 2);
+          ? { ...cell({ ...R, h: R.h * 0.54 }, 1, 1, 0, 0) }
+          : cell({ ...R, y: R.y + R.h * 0.46, h: R.h * 0.54 }, 4, 2, ((n - 1) % 4) + (n > 4 ? 0.5 : 0), (n - 1) >> 2);
     return blend(g, m, sm((l - 0.36) / 0.2));
   }
   if (i === YOURS)
     return l < 0.55
       ? blend(grid(k, R), mos(k, R, MO2), sm((l - 0.28 - n * 0.022) / 0.11))
       : blend(mos(k, R, MO2), mos(k, R, MOS), sm((l - 0.56 - n * 0.026) / 0.12));
-  if (i === CLOUD) return cell(k, R, 4, 2, n % 4, n >> 2);
+  if (i === CLOUD) return cell(R, 4, 2, n % 4, n >> 2);
   if (i === COMM) {
     const a = (n / 8) * 6.283 + (still.matches ? 0 : NOW / 9000),
       rx = V.w * (phone ? 0.41 : 0.4),
@@ -606,11 +688,11 @@ function restIn(k, i, l) {
   return grid(k, R);
 }
 let NOW = 0,
-  wash;
-const GOAL = [0.33, 0.54, 0.32, 0.2];
-const PULL = ["weight", "fast", "walk"],
-  hop = (n) => 0.06 + n * 0.085;
-function target(k, i, l) {
+  wash: Animation;
+const GOAL: Quad = [0.33, 0.54, 0.32, 0.2];
+const PULL: Key[] = ["weight", "fast", "walk"],
+  hop = (n: number) => 0.06 + n * 0.085;
+function target(k: Key, i: number, l: number) {
   const n = KEYS.indexOf(k);
   let d = n * 0.018,
     span = 0.3;
@@ -653,7 +735,7 @@ function target(k, i, l) {
     const u = (l - 0.12 - PULL.indexOf(k) * 0.05) / 0.72,
       // pulled in, slips back, pulled again
       f = i === ONE || still.matches ? 1 : sm(u / 0.35) - 0.7 * sm((u - 0.42) / 0.12) + 0.7 * sm((u - 0.62) / 0.3),
-      g = at({ weight: [0.71, 0.51], fast: [0.34, 0.8], walk: [0.56, 0.83] }[k]),
+      g = at(({ weight: [0.71, 0.51], fast: [0.34, 0.8], walk: [0.56, 0.83] } as Record<Key, Point>)[k]),
       h = rest(k, EVERY, 1);
     q.x = mix(h.x, g[0], f);
     q.y = mix(h.y, g[1], f);
@@ -668,16 +750,16 @@ function target(k, i, l) {
   return q;
 }
 // the whole idea in one picture: devices and apps on one side, what you get on the other
-const finale = (n, R) => {
+const finale = (n: number, R: Box): Point => {
   const left = n < 4 !== rtl;
   return [V.x + V.w * (left ? 0.09 : 0.91), R.y + R.h * (n < 4 ? 0.11 + n * 0.26 : 0.18 + (n - 4) * 0.32)];
 };
-const syncing = (l) => sm(l / 0.14) * (1 - sm((l - 0.45) / 0.09));
-const cutAt = (k) => {
+const syncing = (l: number) => sm(l / 0.14) * (1 - sm((l - 0.45) / 0.09));
+const cutAt = (k: Key) => {
   const n = KEYS.indexOf(k);
   return n < 4 ? 3.05 + n * 0.03 : 4.215 + (n - 4) * 0.08;
 };
-function chase(o, x, y, dt, k = 190, c = 15) {
+function chase(o: Body, x: number, y: number, dt: number, k = 190, c = 15) {
   if (o.fresh || still.matches) {
     o.x = x;
     o.y = y;
@@ -693,9 +775,10 @@ function chase(o, x, y, dt, k = 190, c = 15) {
     o.y += o.vy * h;
   }
 }
-const put = (e, x, y, x2 = "") => (e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${x2}`);
+const put = (e: HTMLElement, x: number, y: number, x2 = "") =>
+  (e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${x2}`);
 let last = 0;
-function frame(now) {
+function frame(now: number) {
   requestAnimationFrame(frame);
   NOW = now;
   const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
@@ -768,7 +851,7 @@ function frame(now) {
     show = i < ONE ? 0 : i === ONE ? sm(l / 0.12) : i === BUILD ? 1 - sm(l / 0.12) : i === END ? sm(l / 0.2) : 1;
   tray.e.style.width = R.w + "px";
   tray.e.style.height = R.h + "px";
-  tray.e.style.opacity = show;
+  tray.e.style.opacity = String(show);
   tray.vb += (-260 * tray.b - 15 * tray.vb) * dt;
   tray.b += tray.vb * dt;
   put(tray.e, R.x, R.y + (1 - show) * 50 + tray.b);
@@ -783,15 +866,15 @@ function frame(now) {
             ? 1 - sm(l / 0.2)
             : 0;
   tray.e.style.borderRadius = mix(phone ? 16 : 22, phone ? 26 : 38, ph) + "px";
-  $(".home").style.opacity = ph * 0.7;
+  $(".home").style.opacity = String(ph * 0.7);
   const sheet = (i === SHEET && l > 0.1) || (i === ADD && l < 0.1);
   tray.e.style.backgroundColor = sheet ? "var(--sheet)" : "";
-  tray.e.firstChild.style.opacity = sheet ? 0 : 1;
+  (tray.e.firstChild as HTMLElement).style.opacity = String(sheet ? 0 : 1);
   // the one place is only a wish at first
   {
     const g = inRoom(EVERY, () => rect(GOAL)),
       q = mixBox(g, R, i === ONE ? sm(l / 0.22) : 0);
-    goal.style.opacity = i === EVERY ? sm((l - 0.02) / 0.1) : i === ONE ? 1 - sm((l - 0.1) / 0.12) : 0;
+    goal.style.opacity = String(i === EVERY ? sm((l - 0.02) / 0.1) : i === ONE ? 1 - sm((l - 0.1) / 0.12) : 0);
     goal.style.width = q.w + "px";
     goal.style.height = q.h + "px";
     put(goal, q.x, q.y);
@@ -800,7 +883,7 @@ function frame(now) {
   {
     const g = inRoom(ADD, () => grid("mood", rect(TR(ADD, 1)))),
       o = i === ADD ? sm((l - 0.2) / 0.12) * (1 - sm((l - 0.66) / 0.08)) : 0;
-    slot.style.opacity = o;
+    slot.style.opacity = String(o);
     slot.style.width = slot.style.height = g.s + "px";
     put(slot, g.x - g.s / 2, g.y - g.s / 2);
   }
@@ -852,7 +935,7 @@ function frame(now) {
     o.x = x;
     o.y = y;
     o.f = f;
-    o.e.style.opacity = f;
+    o.e.style.opacity = String(f);
     put(o.e, x, y, "translate(-50%,-50%)");
   }
   // data
@@ -867,7 +950,7 @@ function frame(now) {
       st = still.matches ? 0 : cl(Math.abs(o.vy) * 0.0002 - Math.abs(o.vx) * 0.00012, -0.1, 0.16),
       pp = o.pop && now > o.pop ? (now - o.pop) / 420 : 1,
       pk = pp < 1 ? 1 - 0.35 * Math.sin(pp * Math.PI) * (1 - pp) : 1;
-    o.e.style.opacity = q.o;
+    o.e.style.opacity = String(q.o);
     put(
       o.e,
       o.x,
@@ -879,7 +962,7 @@ function frame(now) {
       dr = B.dataset.el === "draw";
     o.c.style.color = col;
     o.e.style.setProperty("--cap", col);
-    o.c.style.opacity = q.cap * q.o;
+    o.c.style.opacity = String(q.cap * q.o);
     const as = Math.abs(q.side);
     put(
       o.c,
@@ -903,25 +986,32 @@ function frame(now) {
       cut = p > cutAt(k);
     o.cut = still.matches ? +cut : cl(o.cut + (cut ? dt * 4 : -dt * 6));
     const vis = i > SYNC ? 0 : s.f * (1 - o.cut) * sm((p - 0.98) / 0.2);
-    if (vis < 0.02) o.w.setAttribute("d", "");
+    if (vis < 0.02) o.w!.setAttribute("d", "");
     else {
       const e = o.cut,
         ar = i === ONE ? sm((l - 0.05) / 0.3) : i === SYNC ? 1 : 0,
         sy = mix(s.y + s.hh * cl((o.y - s.y) / 90), s.y - s.hh * 0.7, ar),
         ex = mix(o.x, s.x, e),
-        ey = mix(o.y - q.s * ({ walk: 0.26, steps: isDr() ? 0.4 : 0.1 }[k] || 0.46) * mix(cl((o.y - s.y) / 90), 1, ar), sy, e),
+        ey = mix(
+          o.y -
+            q.s *
+              (({ walk: 0.26, steps: isDr() ? 0.4 : 0.1 } as Partial<Record<Key, number>>)[k] || 0.46) *
+              mix(cl((o.y - s.y) / 90), 1, ar),
+          sy,
+          e,
+        ),
         D = Math.hypot(ex - s.x, ey - sy),
         rq = at(h[k + "_"] || h[k]),
         rs = at(h[OWN[k]]),
         rl = Math.hypot(rq[0] - rs[0], rq[1] - rs[1]) - s.hh - V.h * 0.03,
         st = cl((D - rl) / (V.h * 0.13)),
         sag = (1 - st) * 22 - cl(o.vx * 0.06, -34, 34) + Math.sin(now / 30) * e * (1 - e) * 70;
-      o.w.setAttribute(
+      o.w!.setAttribute(
         "d",
         `M${s.x} ${sy}Q${(s.x + ex) / 2 + sag} ${mix((sy + ey) / 2 + sag * 0.4, Math.min(sy, ey) - (phone ? 4 : 26) - (KEYS.indexOf(k) - 4) * (phone ? 4 : 12), ar)} ${ex} ${ey}`,
       );
-      o.w.setAttribute("stroke-width", (phone ? 3.4 : 5) * (1 - st * 0.62));
-      o.w.style.opacity = Math.min(1, s.f * 1.2);
+      o.w!.setAttribute("stroke-width", (phone ? 3.4 : 5) * (1 - st * 0.62));
+      o.w!.style.opacity = String(Math.min(1, s.f * 1.2));
     }
   }
   // the doctor holds the chart
@@ -935,12 +1025,12 @@ function frame(now) {
       x = edge + d * w * 0.34 + (1 - come) * d * w * 0.8;
     B.classList.toggle("chart", sheet);
     chart.doctor.style.width = w + "px";
-    chart.doctor.style.opacity = cl(come * 2);
+    chart.doctor.style.opacity = String(cl(come * 2));
     put(chart.doctor, x - w / 2, R.y + R.h - h + (phone ? 4 : 8));
-    chart.clip.style.opacity = on;
+    chart.clip.style.opacity = String(on);
     put(chart.clip, R.x + R.w / 2, R.y - (1 - on) * 40, `translate(-50%,-50%) scale(${phone ? 0.72 : 1})`);
     const held = i === SHEET ? sm((l - 0.54) / 0.08) : come;
-    chart.hand.style.opacity = held;
+    chart.hand.style.opacity = String(held);
     put(
       chart.hand,
       edge + d * (phone ? 9 : 13) + (1 - held) * d * 20,
@@ -950,7 +1040,7 @@ function frame(now) {
     const c = phone ? 5 : 8,
       cx = rtl ? R.x + R.w - (phone ? 26 : 48) : R.x + (phone ? 26 : 48),
       cy = R.y + R.h * 0.085 + (phone ? 2 : 4),
-      show = (e, o) => (e.style.display = o > 0.01 ? "" : "none");
+      show = (e: SVGElement, o: number) => (e.style.display = o > 0.01 ? "" : "none");
     show(chart.cross, on);
     chart.cross.setAttribute("opacity", on);
     chart.cross.setAttribute(
@@ -959,12 +1049,12 @@ function frame(now) {
     );
     const x0 = cx + d * c * 3.4,
       x1 = (rtl ? R.x : R.x + R.w) - d * (phone ? 14 : 28),
-      at2 = (f) => mix(x0, x1, f),
+      at2 = (f: number) => mix(x0, x1, f),
       a = phone ? 8 : 15,
       grow = i === SHEET ? sm((l - 0.2) / 0.25) : on;
     chart.beat.forEach((e, n) => {
       show(e, on);
-      e.style.opacity = on * (n ? 1 : 0.25);
+      e.style.opacity = String(on * (n ? 1 : 0.25));
       e.setAttribute(
         "d",
         `M${x0} ${cy}` +
@@ -988,7 +1078,7 @@ function frame(now) {
         from = o.x + d * (o.s / 2 + (phone ? 8 : 18) + names + (phone ? 8 : 26)),
         room = (x1 - from) * d - (phone ? 4 : 8),
         z = Math.min(o.s * 0.62, phone ? 22 : 40),
-        p = TREND[k].map((v, m) => [from + (d * room * m) / 6, o.y + z / 2 - (v / 10) * z]),
+        p = TREND[k]!.map((v, m) => [from + (d * room * m) / 6, o.y + z / 2 - (v / 10) * z]),
         ok = room > 26 ? f : 0;
       show(e, ok);
       show(dot, ok > 0.95 ? 1 : 0);
@@ -1021,7 +1111,7 @@ function frame(now) {
       yy = ty - plug.e.offsetHeight / 2,
       x = V.x + Math.max(V.w * 0.13, plug.e.offsetWidth / 2 + 8);
     chase(plug, out ? x : mix(x + V.w * 0.4, x, on), out ? yy : mix(yy - V.h * 0.5, yy, on), dt, 260, 20);
-    plug.e.style.opacity = on;
+    plug.e.style.opacity = String(on);
     put(plug.e, plug.x, plug.y, `translate(-50%,-50%) rotate(${((1 - on) * -14).toFixed(1)}deg)`);
     plug.ax = x;
     const s = S.watch;
@@ -1032,7 +1122,7 @@ function frame(now) {
         : "",
     );
     plug.w.setAttribute("stroke-width", phone ? 6 : 9);
-    plug.w.style.opacity = on;
+    plug.w.style.opacity = String(on);
     // then more devices come, each with its own adapter
     MORE.forEach((m) => {
       const k = i === SYNC ? sm((l - m.from) / 0.12) : i === SHEET ? 1 - sm(l / 0.18) : 0,
@@ -1042,14 +1132,14 @@ function frame(now) {
         up = i === SYNC ? V.h * 0.3 : 0;
       m.x = mx;
       m.y = my - (1 - k) * (phone ? 14 : 120);
-      m.e.style.opacity = k;
+      m.e.style.opacity = String(k);
       put(m.e, m.x, m.y, "translate(-50%,-50%)");
       chase(q, mx, V.y + V.h * 0.4 - q.e.offsetHeight / 2 - (1 - kp) * up, dt, 260, 20);
-      q.e.style.opacity = kp;
+      q.e.style.opacity = String(kp);
       put(q.e, q.x, q.y, `translate(-50%,-50%) rotate(${((1 - kp) * 14).toFixed(1)}deg)`);
       m.w.setAttribute("d", kp > 0.05 ? `M${m.x} ${m.y + m.hh}L${q.x} ${Math.max(q.y, m.y + m.hh)}` : "");
       m.w.setAttribute("stroke-width", phone ? 6 : 9);
-      m.w.style.opacity = kp;
+      m.w.style.opacity = String(kp);
     });
     const o2 = i === EXT ? sm((l - 0.45) / 0.2) : i === APPS ? 1 - sm(l / 0.18) : 0,
       ax = V.x + V.w * 0.78;
@@ -1059,12 +1149,12 @@ function frame(now) {
       const more = i === SYNC && MORE[n - 1],
         dev = more || s,
         mid = more ? more.plug : plug,
-        to = P[more ? more.to : ["pulse", "sleep", "steps"][n]],
+        to = P[more ? more.to : (["pulse", "sleep", "steps"] as Key[])[n]],
         f = (now / 1500 + n / 3) % 1,
         g = f < 0.4 ? f / 0.4 : sm((f - 0.4) / 0.6),
         a = f < 0.4 ? { x: dev.x, y: dev.y + dev.hh } : mid,
         z = f < 0.4 ? mid : to;
-      if (run && f < e.was && !still.matches) to.pop = now;
+      if (run && f < e.was! && !still.matches) to.pop = now;
       e.was = f;
       e.setAttribute("cx", mix(a.x, z.x, g));
       e.setAttribute("cy", mix(a.y, z.y, g));
@@ -1087,7 +1177,7 @@ function frame(now) {
       });
     });
     chase(addon, ax, mix(yy - V.h * 0.5, yy, i === APPS ? 1 : o2), dt, 260, 20);
-    addon.e.style.opacity = o2;
+    addon.e.style.opacity = String(o2);
     put(addon.e, addon.x, addon.y, `translate(-50%,-50%) rotate(${((1 - o2) * 14).toFixed(1)}deg)`);
   }
   // the end: everything works together, also when nobody scrolls any more
@@ -1101,7 +1191,7 @@ function frame(now) {
           y1 = R.y + R.h * (n < 4 ? 0.29 + n * 0.14 : 0.36 + (n - 4) * 0.14);
         return { x, y, x0: x - side * (size / 2 + 5), x1: edge, y1, side };
       }),
-      point = (w, k) => {
+      point = (w: (typeof ways)[number], k: number): Point => {
         const m = (w.x0 + w.x1) / 2,
           j = 1 - k;
         return [
@@ -1132,7 +1222,7 @@ function frame(now) {
       const k = i === END ? sm((l - 0.48 - n * 0.06) / 0.16) : 0,
         w = ways[n + 4],
         b = o.hit && now > o.hit ? cl((now - o.hit) / 380) : 1;
-      o.e.style.opacity = k;
+      o.e.style.opacity = String(k);
       put(
         o.e,
         w.x + (1 - k) * V.w * 0.2 * w.side,
@@ -1149,7 +1239,7 @@ function frame(now) {
           k = q % 1,
           from = (c * 3 + n) % 4,
           to = 4 + ((c + n) % 3),
-          piece = P[["pulse", "weight", "fast", "walk"][from]],
+          piece = P[(["pulse", "weight", "fast", "walk"] as Key[])[from]],
           a = point(ways[from], 1),
           z = point(ways[to], 1);
         let x, y;
@@ -1157,8 +1247,8 @@ function frame(now) {
         else if (k < 0.5) [x, y] = [mix(a[0], piece.x, sm((k - 0.34) / 0.16)), mix(a[1], piece.y, sm((k - 0.34) / 0.16))];
         else if (k < 0.66) [x, y] = [mix(piece.x, z[0], sm((k - 0.5) / 0.16)), mix(piece.y, z[1], sm((k - 0.5) / 0.16))];
         else [x, y] = point(ways[to], 1 - sm((k - 0.66) / 0.34));
-        if (live > 0.5 && e.k < 0.5 && k >= 0.5) piece.pop = now;
-        if (live > 0.5 && e.k > k) ENDS[e.to - 4].hit = now;
+        if (live > 0.5 && e.k! < 0.5 && k >= 0.5) piece.pop = now;
+        if (live > 0.5 && e.k! > k) ENDS[e.to! - 4].hit = now;
         e.k = k;
         e.to = to;
         e.setAttribute("cx", x);
@@ -1174,9 +1264,9 @@ function frame(now) {
     cs = phone ? 0.78 : Math.min(1.25, V.w / 420),
     cx = V.x + V.w * 0.5,
     cy = V.y + V.h * 0.2;
-  cloud.e.style.opacity = cv;
+  cloud.e.style.opacity = String(cv);
   put(cloud.e, cx, cy - (1 - cv) * V.h * 0.4, `scale(${cs})`);
-  ["weight", "sleep"].forEach((k, n) => {
+  TWO.forEach((k, n) => {
     const o = G[k],
       s = P[k],
       go = i === CLOUD ? sm((l - 0.42 - n * 0.1) / 0.26) : i === LOCAL ? 1 - sm((l - 0.02) / 0.2) : 0,
@@ -1191,14 +1281,14 @@ function frame(now) {
     );
     o.go = go;
     o.s = mix(s.s, ts, go);
-    o.e.style.opacity = go > 0.02 ? 1 : 0;
+    o.e.style.opacity = String(go > 0.02 ? 1 : 0);
     put(o.e, o.x, o.y, `scale(${o.s / 100})`);
     o.e.style.setProperty("--cap", "var(--on)");
   });
   const mv = i === LOCAL ? sm((l - 0.2) / 0.2) : i === COMM ? 1 - sm(l / 0.15) : 0,
     mx = V.x + V.w * 0.5,
     my = V.y + V.h * 0.14;
-  model.e.style.opacity = mv;
+  model.e.style.opacity = String(mv);
   put(model.e, mx, my - (1 - mv) * 30, "translate(-50%,-50%)");
   // agents: brackets that hold what they carry
   A.forEach((g, n) => {
@@ -1207,19 +1297,19 @@ function frame(now) {
       w = phone ? 18 : 26,
       hh = phone ? 22 : 32,
       o = 1,
-      hold;
-    const grab = (q) => {
+      hold: Held | undefined;
+    const grab = (q: Held) => {
         hold = q;
         w = q.s * (i === COMM ? 1.45 : 1) + (phone ? 16 : 28);
         hh = q.s * (phone ? 0.9 : 0.85);
       },
-      box = (q) => {
+      box = (q: Moving) => {
         x = q.x;
         y = q.y;
         w = q.e.offsetWidth + 26;
         hh = q.e.offsetHeight + 12;
       };
-    const idle = (fx, fy) => {
+    const idle = (fx: number, fy: number) => {
       [x, y] = at([fx, fy]);
       y -= still.matches ? 0 : Math.abs(Math.sin(now / 420 + n * 1.3)) * 7;
     };
@@ -1256,14 +1346,14 @@ function frame(now) {
     } else if (i === EVERY || (i === ONE && l < 0.42)) grab(P[PULL[n]]);
     else if (i === ONE) idle(0.42 + n * 0.24, 0.34);
     else if (i === SYNC) {
-      const k = ["pulse", "sleep", "steps"][n],
+      const k = (["pulse", "sleep", "steps"] as Key[])[n],
         s = 0.155 + n * 0.08,
         m = MORE[n - 1];
       if (l > s && l < s + 0.2) grab(P[k]);
       else if (l <= s) idle(0.42 + n * 0.24, 0.34);
       else if (!m || l > m.from + 0.1) box(m ? m.plug : plug);
       else idle(m.at, 0.31);
-    } else if (i === ADD) grab(P[["mood", "weight", "dist"][n]]);
+    } else if (i === ADD) grab(P[(["mood", "weight", "dist"] as Key[])[n]]);
     else if (i === SHEET && l > 0.34) {
       // one checks the chart line by line, the others wait for the doctor
       if (n) idle(rtl ? 0.06 + n * 0.1 : 0.64 + n * 0.12, phone ? 0.03 : 0.04);
@@ -1274,15 +1364,15 @@ function frame(now) {
         w = R.w - (phone ? 10 : 22);
         hh = (R.h * 0.86) / 7 - (phone ? 6 : 12);
       }
-    } else if (i === SKILL) grab(P[["pulse", "sleep", "steps"][n]]);
+    } else if (i === SKILL) grab(P[(["pulse", "sleep", "steps"] as Key[])[n]]);
     else if (i === EXT && n < 2) {
       box(n ? addon : plug);
       o = n ? +(l > 0.5) : +(l > 0.25);
     } else if (i === CLOUD) {
-      if (n < 2) grab(l > 0.3 ? G[["weight", "sleep"][n]] : P[["weight", "sleep"][n]]);
+      if (n < 2) grab(l > 0.3 ? G[TWO[n]] : P[TWO[n]]);
       else idle(0.93, 0.36);
     } else if (i === LOCAL) {
-      if (n < 2 && l < 0.24) grab(G[["weight", "sleep"][n]]);
+      if (n < 2 && l < 0.24) grab(G[TWO[n]]);
       else if (!n) {
         x = mx;
         y = my;
@@ -1295,7 +1385,7 @@ function frame(now) {
       if (j < 0 || l > hop(j) + 0.24) idle([0.05, 0.95, 0.95][n], [0.95, 0.95, 0.07][n]);
       else grab(P[KEYS[j]]);
     } else if ((i === DEV || i === APPS) && n) idle(n === 1 ? 0.08 : 0.92, 0.9);
-    else grab(P[(i === COMM ? ["weight", "pulse", "dist"] : ["weight", "walk", "sleep"])[n]]);
+    else grab(P[((i === COMM ? ["weight", "pulse", "dist"] : ["weight", "walk", "sleep"]) as Key[])[n]]);
     if (hold) {
       x = hold.x;
       y = hold.y;
@@ -1309,7 +1399,7 @@ function frame(now) {
     if (o && g.o === 0 && g.x !== undefined && !hold && i === EXT) {
       g.fresh = true;
     }
-    chase(g, x, y, dt, hold ? (g.open > 0.25 ? 320 : 700) : 150, hold ? (g.open > 0.25 ? 30 : 48) : 18);
+    chase(g, x!, y!, dt, hold ? (g.open > 0.25 ? 320 : 700) : 150, hold ? (g.open > 0.25 ? 30 : 48) : 18);
     const e = still.matches || !g.first ? 1 : 1 - Math.exp(-dt * 12);
     g.first = 1;
     g.o = o;
@@ -1326,14 +1416,14 @@ function frame(now) {
       hold.o !== 0;
     for (const b of [g.l, g.r]) {
       b.style.height = g.h + "px";
-      b.style.opacity = o;
+      b.style.opacity = String(o);
       b.style.borderColor = light
         ? "var(--onplace)"
         : sheet && (hold || !n)
           ? B.dataset.pal === "pool"
             ? "var(--on)"
             : ""
-          : hold && hold.go > 0.5
+          : hold && hold.go! > 0.5
             ? "var(--oncloud)"
             : "";
     }
@@ -1356,31 +1446,31 @@ build();
 document.fonts.ready.then(size);
 requestAnimationFrame(frame);
 /* ---- the language menu: remember what was picked and stay at the same place in the story ---- */
-const menu = $(".languages");
-document.querySelectorAll("[data-lang]").forEach((a) =>
+const menu = $<HTMLDetailsElement>(".languages");
+document.querySelectorAll<HTMLAnchorElement>("a[data-lang]").forEach((a) =>
   a.addEventListener("click", (e) => {
     try {
-      localStorage.setItem("language", a.dataset.lang);
+      localStorage.setItem("language", a.dataset.lang!);
     } catch {}
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     try {
-      sessionStorage.setItem("place", progress());
+      sessionStorage.setItem("place", String(progress()));
     } catch {}
     if (location.protocol === "file:") {
       e.preventDefault();
       const u = new URL(a.href);
       u.pathname = u.pathname.replace(/\/?$/, "/index.html").replace("index.html/index.html", "index.html");
-      location.href = u;
+      location.href = u.href;
     }
   }),
 );
 addEventListener("click", (e) => {
-  if (!menu.contains(e.target)) menu.open = false;
+  if (!menu.contains(e.target as Node)) menu.open = false;
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && menu.open) {
     menu.open = false;
-    menu.firstElementChild.focus();
+    menu.querySelector("summary")!.focus();
   }
 });
 // a link inside a scene can get the keyboard focus: bring its scene into view
@@ -1390,7 +1480,7 @@ scenes.forEach((s, i) =>
   }),
 );
 document.fonts.ready.then(() => {
-  let p = null;
+  let p: string | null = null;
   try {
     p = sessionStorage.getItem("place");
     sessionStorage.removeItem("place");

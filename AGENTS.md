@@ -6,11 +6,12 @@ This repo is the website of [Body Assistant](https://github.com/body-assistant/c
 
 Only what is listed here is approved. If something is missing, ask. Only Angel, the maintainer, approves changes to this section.
 
-- **Now:** built, not online. How to build it, where things are and how to add a language: `README.md`. There are no automatic tests, so check changes in a browser, on desktop and phone sizes, in English, Bulgarian and Arabic.
+- **Now:** the website is at https://body-assistant.io. How to build it, where things are and how to add a language: `README.md`. There are no automatic tests, so run `npm run check` and check changes in a browser, on desktop and phone sizes, in English, Bulgarian and Arabic.
 - **What it is:** one page, quite interactive, made of static files. Its text comes from the README files in the `core` repo, word for word. Never write page text here.
 - **Look:** the "Garden" colours and the drawings. Animation, then text, then animation. The visitor only scrolls.
 - **Languages:** every language in `core`, one address each. The main address opens the browser's language.
 - **Search and AI:** the build makes the sitemap, `llms.txt`, Markdown copies, structured data and link previews. Their text also comes from `core`. Do not add keywords or claims for search engines.
+- **Code:** TypeScript only, for the page and for the tools. No Python and no plain JavaScript files.
 - **Hosting:** Cloudflare, at `body-assistant.io`. Deployed by hand for now, so do not add automatic deployment.
 - **Not decided:** logo and icon (`src/icon.svg` is a placeholder), license.
 - **Written by an agent, not reviewed:** the page titles and small labels in `languages/`.
