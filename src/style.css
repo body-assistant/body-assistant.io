@@ -163,6 +163,32 @@ h2 {
   font-size: 1.1em;
   text-underline-offset: 5px;
 }
+/* links to the profiles, under the email */
+.social {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+  /* the icons line up with the text, the place to tap is bigger */
+  margin-inline-start: -10px;
+}
+.social a,
+.js .scene .social a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  color: inherit;
+}
+.social svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  transition: transform 0.2s;
+}
+.social a:hover svg {
+  transform: scale(1.15);
+}
 .abs {
   position: absolute;
   left: 0;
