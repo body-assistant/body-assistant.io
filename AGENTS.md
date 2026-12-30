@@ -12,8 +12,9 @@ Only what is listed here is approved. If something is missing, ask. Only Angel, 
 - **Languages:** every language in `core`, one address each. The main address opens the browser's language.
 - **Search and AI:** the build makes the sitemap, `llms.txt`, Markdown copies, structured data and link previews. Their text also comes from `core`. Do not add keywords or claims for search engines.
 - **Code:** TypeScript only, for the page and for the tools. No Python and no plain JavaScript files.
-- **Hosting:** Cloudflare, at `body-assistant.io`. Deployed by hand for now, so do not add automatic deployment.
-- **Not decided:** logo and icon (`src/icon.svg` is a placeholder), license.
+- **Hosting:** Cloudflare, at `body-assistant.io`. Every push to `main` deploys it (`.github/workflows/deploy.yml`), so an OK to push is also an OK to deploy. After a text change in `core`, run the workflow by hand.
+- **Logo:** the person who hugs a heart, with square brackets as arms. It is in `src/icon.svg` and in the bar of `src/page.html`.
+- **Not decided:** license.
 - **Written by an agent, not reviewed:** the page titles and small labels in `languages/`.
 
 ## Rules
