@@ -16,6 +16,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # The Cloudflare token is a secret of this environment.
+    environment: prod
     timeout-minutes: 15
     defaults:
       run:
