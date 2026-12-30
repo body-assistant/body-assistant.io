@@ -23,7 +23,7 @@ for (const file of globSync("*.json", { cwd: join(HERE, "languages") })) {
   const code = basename(file, ".json").toLowerCase();
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: "reduce" });
   await page.goto(`http://127.0.0.1:${port}/${code === "en" ? "#en" : code + "/"}`);
-  await page.addStyleTag({ content: ".languages{display:none}" });
+  await page.addStyleTag({ content: ".languages,.bar .social{display:none}" });
   await page.evaluate("document.fonts.ready.then(() => 0)");
   await page.waitForTimeout(700);
   await page.screenshot({ path: join(SHARE, `${code}.png`) });

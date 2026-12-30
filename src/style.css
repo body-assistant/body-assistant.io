@@ -991,6 +991,20 @@ body[data-pal="pool"] .prose {
     flex: none;
   }
 }
+/* the profiles in the bar: a phone has no room for them there */
+.bar .social {
+  margin: 0;
+  margin-inline: auto 10px;
+}
+.bar .social svg {
+  width: 19px;
+  height: 19px;
+}
+@media (max-width: 819px) {
+  .bar .social {
+    display: none;
+  }
+}
 .languages {
   position: relative;
 }

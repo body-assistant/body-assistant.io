@@ -483,6 +483,7 @@ for (const [code, language] of languages) {
     language: language.name,
     language_word: language.language_word,
     links: links.join("\n"),
+    social: SOCIAL_LINKS,
     labels: scriptData(language.labels),
     text: page.text,
   };
