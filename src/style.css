@@ -936,7 +936,34 @@ body[data-pal="pool"] .prose {
     color 0.12s 0.17s;
 }
 .bar strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   font: 400 19px/1 var(--heading);
+}
+.bar strong svg {
+  width: 38px;
+  flex: none;
+}
+@media (max-width: 400px) {
+  .bar strong {
+    gap: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .bar strong svg {
+    width: 30px;
+  }
+  .bar .languages summary {
+    gap: 5px;
+    padding: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .bar .languages summary svg {
+    width: 18px;
+    flex: none;
+  }
 }
 .languages {
   position: relative;

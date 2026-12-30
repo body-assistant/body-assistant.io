@@ -34,7 +34,7 @@ const icon = readFileSync(join(HERE, "src/icon.svg"), "utf8");
 for (const size of [180, 512]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
   // full corners: phones cut them round by themselves
-  await page.setContent(`<style>*{margin:0}body{background:#12372a}svg{display:block;width:100%}</style>${icon}`);
+  await page.setContent(`<style>*{margin:0}body{background:#dcefd9}svg{display:block;width:100%}</style>${icon}`);
   await page.screenshot({ path: join(SHARE, `icon-${size}.png`) });
   await page.close();
 }
